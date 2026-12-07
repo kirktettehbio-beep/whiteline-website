@@ -1,4 +1,4 @@
-// White Line site engine: the 3D shirt, scroll story, touge run and UI behaviour.
+// White Line site engine: the 3D shirt, scroll story, touge run, shop and UI behaviour.
 // React renders the markup once (see src/components); initSite() then drives it.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -6,6 +6,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { WLShirt } from './wl-shirt.js';
+import * as shop from './shop.js';
 import { makeSakura, initMenu, brushLogo } from './extras.js';
 import { createTouge, CARS } from './touge.js';
 
@@ -55,6 +56,7 @@ const fine = matchMedia('(pointer:fine) and (hover:hover)').matches;
 const isMobile = () => innerWidth <= 900;
 const hasLibs = true;
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+let toastT; const toastMsg = m => { const t = $('#toast'); if (!t) return; t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); };
 const glitch = el => { el.classList.remove('glitching'); void el.offsetWidth; el.classList.add('glitching'); };
 
 /* ═════ DOM: featured list, grid, chips ═════ */
@@ -255,8 +257,22 @@ function fillViewer(i) { vIdx = (i + DROPS.length) % DROPS.length; const d = DRO
   $('#vNo').textContent = `No. ${pad(vIdx + 1)} / 18`; $('#vJp').textContent = d.jp; $('#vName').textContent = nameOf(d); $('#vTag').textContent = d.tag; $('#vGhost').textContent = d.jp;
   $('#vArt').src = `assets/art/${d.slug}.webp`; $('#vArt').alt = `${d.name} ${d.car} artwork, flat`;
   $('#vFallback').src = `assets/shirts/${d.slug}.webp`; $('#vFallback').alt = `${d.name} ${d.car} tee, back`;
-  $('#vOrder').href = `mailto:whitepath.20@gmail.com?subject=${encodeURIComponent('Order: ' + d.name + ' // ' + d.car + ' (' + cw + ')')}`;
+  renderSizes();
   glitch($('#vBar')); shirt && shirt.swap(d.slug, cw, hasLibs && !reduce ? gsap : null); history.replaceState(null, '', '#view-' + d.slug); }
+let vSize = 'L';
+function renderSizes() { const d = DROPS[vIdx], box = $('#vSizes'); if (!box) return;
+  const out = sz => { const n = shop.left(d.slug, sz); return n !== null && n <= 0; };
+  if (out(vSize)) vSize = shop.SIZES.find(sz => !out(sz)) || vSize;
+  box.innerHTML = ''; shop.SIZES.forEach(sz => { const b = document.createElement('button'); b.type = 'button'; b.textContent = sz; b.disabled = out(sz);
+    b.setAttribute('aria-pressed', sz === vSize); if (b.disabled) b.title = 'Sold out';
+    b.onclick = () => { vSize = sz; renderSizes(); }; box.appendChild(b); });
+  const all = shop.SIZES.every(out); $('#vSizeNote').textContent = all ? 'Sold out' : shop.sizeNote(d.slug, vSize);
+  const ob = $('#vOrder'); ob.disabled = all || !shop.canAdd(d.slug, vSize);
+  ob.querySelectorAll('.lbl span').forEach(x => x.textContent = all ? 'Sold out' : ob.disabled ? 'All in your bag' : 'Add to bag'); }
+shop.onStock(() => viewerOpen && renderSizes()); shop.onBag(() => viewerOpen && renderSizes());
+$('#vOrder').onclick = () => { const d = DROPS[vIdx];
+  if (!shop.add(d, cw, vSize)) return toastMsg(shop.sizeNote(d.slug, vSize) || 'No more in stock');
+  toastMsg(`Added · ${d.name} // ${d.car} · ${vSize}`); hasLibs && !reduce && gsap.fromTo('.cart', { scale: 1.35 }, { scale: 1, duration: .6, ease: 'back.out(3)' }); };
 function setView(v) { vView = v; viewer.classList.toggle('art-on', v === 'art'); $$('.views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
   spinView = v === 'walk'; if (v === 'front') viewerRy = 0; if (v === 'back') viewerRy = Math.PI; drag = 0;
   $('#vFallback').src = v === 'front' ? 'assets/shirts/front.webp' : `assets/shirts/${DROPS[vIdx].slug}.webp`; }
@@ -339,7 +355,7 @@ function paintSheet() {
   const spec = CARS[B.car];
   G.sigT.textContent = B.car === 3 ? 'CUSTOM // YOUR BUILD' : `CUSTOM // ${spec.short}`;
   $('#tbCar').textContent = B.car === 3 ? 'Your car' : spec.name; $('#tbCw').textContent = B.cw === 'black' ? 'Black ☾' : 'White ☀'; $('#tbSize').textContent = `${B.size} · Oversized`;
-  $('#bSend').href = `mailto:whitepath.20@gmail.com?subject=${encodeURIComponent(`Custom build: ${$('#tbCar').textContent} / ${B.cw} / ${B.size}`)}&body=${encodeURIComponent('Hi White Line, I want a custom tee.\nCar: ' + $('#tbCar').textContent + '\nColourway: ' + B.cw + '\nSize: ' + B.size + '\n')}`;
+  $('#bSend').href = shop.waLink(`Hi White Line! I'd like a custom tee.\n\nCar: ${$('#tbCar').textContent}${B.car === 3 ? ' (I\'ll send photos)' : ''}\nColourway: ${B.cw === 'black' ? 'Black' : 'White'}\nSize: ${B.size} (oversized)\n\nWhat's the price and lead time?`); $('#bSend').target = '_blank'; $('#bSend').rel = 'noopener';
   drawCar();
 }
 const carOpts = [...CARS.map(c => c.short), 'Your car'];
@@ -445,6 +461,12 @@ addEventListener('load', () => hasLibs && ScrollTrigger.refresh());
 if (reduce) document.documentElement.classList.add('rm');
 /* menu, footer blossoms, brush-painted logo */
 initMenu({ lenis, onBeforeOpen: () => { nav.classList.remove('hide'); if (viewerOpen) closeViewer(); } });
+shop.initShop({
+  onOpen: () => { lenis && lenis.stop(); document.documentElement.classList.add('bag-open'); },
+  onClose: () => { if (!viewerOpen) lenis && lenis.start(); document.documentElement.classList.remove('bag-open'); },
+  scrollTo: id => { const t = document.querySelector(id); if (t) { if (viewerOpen) closeViewer(); lenis && lenis.start(); scrollToEl(t); } },
+  toast: m => toastMsg(m),
+});
 { const fp = makeSakura($('#footSakura'), $('#contact')); if (fp) new IntersectionObserver(([e]) => e.isIntersecting ? fp.start() : fp.stop()).observe($('#contact')); }
 brushLogo($('#brushLogo'), 'assets/brand/wordmark-white.png');
 window.__wl = { get touge() { return touge; }, get renderer() { return renderer; }, get shirt() { return shirt; }, S, cur, get st() { return { tgOn, tgRun, tgApproach, pExit, sector }; } };

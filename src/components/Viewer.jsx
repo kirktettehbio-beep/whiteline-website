@@ -18,11 +18,12 @@ export default function Viewer() {
     <div className="pbar" id="vBar"><span className="nm" id="vName"></span><span className="cw" role="group" aria-label="Colourway"><button data-cw="black" aria-pressed="true" title="Black">☾</button><button data-cw="white" aria-pressed="false" title="White" hidden>☀</button></span></div>
     <p className="tag" id="vTag"></p>
     <dl className="spec"><div><dt>Front</dt><dd>白い線 chest mark</dd></div><div><dt>Back</dt><dd>Full back print</dd></div><div><dt>Colourways</dt><dd id="vCws">Black ☾</dd></div><div><dt>Fit</dt><dd>Oversized, drop shoulder</dd></div></dl>
+    <div className="vsize"><div className="vsize-h"><span className="cap">Size</span><span className="cap" id="vSizeNote" aria-live="polite"></span></div><div className="sizes" id="vSizes" role="group" aria-label="Size"></div></div>
     <div className="viewer-nav">
-      <a className="btn" id="vOrder" href="mailto:whitepath.20@gmail.com"><span className="lbl"><span>Order this</span><span aria-hidden="true">Order this</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6.5 17.5 17.5 6.5M8.5 6.5h9v9" /></svg></a>
+      <button className="btn" id="vOrder" type="button"><span className="lbl"><span>Add to bag</span><span aria-hidden="true">Add to bag</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg></button>
       <button className="btn line" id="vPrev" aria-label="Previous">←</button><button className="btn line" id="vNext" aria-label="Next">→</button>
     </div>
-    <p className="contact-strip">+233 20 248 9034 / +233 57 090 0062 · @whiteline.30 · @white_line.30</p>
+    <p className="contact-strip">Checkout sends your order to us on WhatsApp · +233 57 090 0062</p>
   </div>
 </div>
 </>
